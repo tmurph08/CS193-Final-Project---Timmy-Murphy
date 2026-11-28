@@ -2,16 +2,16 @@ import requests
 from bs4 import BeautifulSoup
 from selenium import webdriver
 from selenium.webdriver.common.by import By
-from selenium.webdriver import ActionChains
-from selenium.webdriver.common.actions.wheel_input import ScrollOrigin
+from selenium.common.exceptions import NoSuchElementException
 options = webdriver.ChromeOptions()
-options.add_argument("--headless")
+options.add_argument("--headless")   # Scraping happens behind the scenes (not shown going through each website)
+options.add_argument("--window-size=1920,1080")   # Web scraper uses this window size
 driver = webdriver.Chrome(options)
 
 squad = []   # Squad to be printed to file
 
 class Player:   # Player class!
-    def __init__(self, name, pos, num, signed, height, born, nation, gp, mp, assists, goals):
+    def __init__(self, name, pos, num, signed, height, born, nation, gp, mp, goals, assists):
         self.name = name   # Name
         self.pos = pos   # Position
         self.num = int(num)   # Jersey number
@@ -31,13 +31,14 @@ class Player:   # Player class!
             self.mp = int(mp[:iComma] + mp[iComma + 1:])   # if there is a comma in the number, delete the comma
         self.assists = int(assists)   # Number of assists (this season)
         self.goals = int(goals)   # Number of goals scored (this season)
-        self.attributes = [self.name, self.pos, self.num, self.signed, self.height, self.born, self.nation, self.gp, self.mp, self.assists, self.goals]
+        self.attributes = [self.name, self.pos, self.num, self.signed, self.height, self.born, self.nation, self.gp, self.mp, self.goals, self.assists]
 
     def __str__(self):   # toString returns name, position, and jersey number
         return f"Player: {self.name}\nPosition: {self.pos}\nNumber: {self.num}\n"
 
 def scrape():
-    scrape = requests.get("https://www.whufc.com/en/teams/mens-team/mads-hermansen")   # Starting link
+    link = "https://www.whufc.com/en/teams/mens-team/mads-hermansen"   # Starting link
+    scrape = requests.get(link)   # Gets website
     currentNumber = ""   # Number of current player
     while currentNumber != "66":   # Scrapes until hitting the last player (not on loan, not a coach)
         soup = BeautifulSoup(scrape.content, "html.parser")   # Makes BeautifulSoup object
@@ -63,21 +64,46 @@ def scrape():
                 height = info.find("span", class_="v3-basicStat-module__information___PwbDG v3-basicStat__information").text   # Sets height if found
             if str(info).find("Date Signed") != -1:
                 signed = info.find("span", class_="v3-basicStat-module__information___PwbDG v3-basicStat__information").text   # Sets date signed if found
+        stats = [0, 0, 0, 0]   # Statistics to be scraped - [games played, minutes played, goals, assists]
+        driver.get(link)
+        driver.implicitly_wait(5)
+        if name == "Mads Hermansen":
+            driver.find_element(By.CSS_SELECTOR, ".onetrust-close-btn-handler.ot-close-icon.banner-close-button").click()   # Closes tab requesting cookies, which only happens for the first website
+        try:
+            toClick = driver.find_element(By.CSS_SELECTOR, '[title="Statistics"]')   # Checks for a "Statistics" tab on player website
+            driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", toClick)   # Scrolls to Statistics button
+            driver.find_element(By.CSS_SELECTOR, '[title="Statistics"]').click()   # Clicks Statistics button
+            driver.implicitly_wait(5)
+            driver.find_element(By.CSS_SELECTOR, ".v3-accordion-module__labelIcon___RYWYr.v3-accordion__labelIcon").click()   # Clicks "Key Stats" dropdown
+            keyStatLabels = driver.find_elements(By.CLASS_NAME, "playerStatsRequest_statLabel__axl4L")   # Finds labels for stats
+            keyStats = driver.find_elements(By.CLASS_NAME, "playerStatsRequest_statValue__9lv3l")   # Finds values for stats
+            for stat in keyStatLabels[:]:
+                if len(stat.text) == 0:
+                    keyStatLabels.remove(stat)   # Removes stat label if empty
+            for stat in keyStats[:]:
+                if len(stat.text) == 0:
+                    keyStats.remove(stat)   # Removes stat if empty
+            for i in range(0, len(keyStatLabels)):
+                if keyStatLabels[i].text == "Games Played":
+                    stats[0] = keyStats[i].text   # If games played is found, apply to stats list
+                if keyStatLabels[i].text == "Minutes Played":
+                    stats[1] = keyStats[i].text   # If minutes played is found, apply to stats list
+                if keyStatLabels[i].text == "Goals":
+                    stats[2] = keyStats[i].text   # If goals is found, apply to stats list
+                if keyStatLabels[i].text == "Assists":
+                    stats[3] = keyStats[i].text   # If assists is found, apply to stats list
+        except NoSuchElementException:
+            pass   # If there is no stats tab, skip scraping for stats
         currentNumber = number   # Updates currentNumber to check which player scraper is on
-        player = Player(name, position, number, signed, height, dob, nation, 0, 0, 0, 0)   # Makes new Player object with data
-        print(player)
+        player = Player(name, position, number, signed, height, dob, nation, stats[0], stats[1], stats[2], stats[3])   # Makes new Player object with data
+        squad.append(player)   # Adds player to squad
+        print(name + " scraped")   # Gives update
         nextPlayer = soup.find("span", string="Next Player")   # Looks for "Next Player" prompt in corner of website
         parent = nextPlayer.parent
         parent2 = parent.parent
         linkEnd = parent2["href"]   # Finds link embedded in website html
         link = "https://www.whufc.com" + str(linkEnd)   # Formats link
         scrape = requests.get(link)   # Updates website needing to be scraped
-
-def main():
-    scrape()
-
-if __name__ == "__main__":
-    main()
 
 def write():   # Write data to a file
     data = open("West Ham Data.txt", "w")   # Open "West Ham Data.txt" in write mode (creates file if needed)
@@ -88,12 +114,12 @@ def write():   # Write data to a file
         data.write(textToWrite)   # Writes data
     data.close()   # Closes writer
 
+def main():
+    scrape()   # Scrapes
+    driver.quit()   # Closes web driver
+    print("\nDone scraping")
+    write()
+    print("\nDone writing")
 
-# ADD INSTRUCTIONS FOR DOWNLOADING NECESSARY PROGRAMS
-
-\tGoals\tAssists\n"   # Data to be written to the file
-    data.write(textToWrite)   # Writes header on file
-    for player in squad:
-        textToWrite = player.name + "\t" + player.pos + "\t" + str(player.num) + "\t" + player.nation + "\t" + str(player.gp) + "\t" + str(player.goals) + "\t" + str(player.assists) + "\n"   # Gathers data to be written about a player
-        data.write(textToWrite)   # Writes data
-    data.close()   # Closes writer
+if __name__ == "__main__":
+    main()
