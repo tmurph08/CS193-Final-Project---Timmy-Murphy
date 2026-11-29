@@ -24,7 +24,7 @@ Step-by-step: how does someone who just cloned your repo get it
 running?
 
 ```bash
-git clone https://github.com/CS193-Final-Project---Timmy-Murphy
+git clone https://github.com/tmurph08/CS193-Final-Project---Timmy-Murphy
 cd CS193-Final-Project---Timmy-Murphy
 py pip install requests
 py pip install beautifulsoup4
