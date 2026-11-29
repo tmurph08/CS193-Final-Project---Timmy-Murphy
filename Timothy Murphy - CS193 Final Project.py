@@ -7,6 +7,7 @@ options = webdriver.ChromeOptions()
 options.add_argument("--headless")   # Scraping happens behind the scenes (not shown going through each website)
 options.add_argument("--window-size=1920,1080")   # Web scraper uses this window size
 driver = webdriver.Chrome(options)
+import numpy as np
 
 squad = []   # Squad to be printed to file
 
@@ -36,7 +37,7 @@ class Player:   # Player class!
     def __str__(self):   # toString returns name, position, and jersey number
         return f"Player: {self.name}\nPosition: {self.pos}\nNumber: {self.num}\n"
 
-def scrape():
+def scrape():   # Scrape websites for West Ham players and save data
     link = "https://www.whufc.com/en/teams/mens-team/mads-hermansen"   # Starting link
     scrape = requests.get(link)   # Gets website
     currentNumber = ""   # Number of current player
@@ -114,12 +115,45 @@ def write():   # Write data to a file
         data.write(textToWrite)   # Writes data
     data.close()   # Closes writer
 
+def analyze():   # Basic statistical analysis
+    squadAsAnArray = []
+    for i in range(0, len(squad)):
+        row = []
+        row.append(squad[i].name)
+        row.append(squad[i].gp)
+        row.append(squad[i].mp)
+        row.append(squad[i].goals)
+        row.append(squad[i].assists)
+        squadAsAnArray.append(row)   # Makes player name and stats into a new array
+    initialSquadArray = np.array(squadAsAnArray)   # Makes numpy array with relevant data
+    gamesPlayed = initialSquadArray[:,1].astype(float)   # Makes numpy array with games played to float
+    minutesPlayed = initialSquadArray[:,2].astype(float)   # Makes numpy array with minutes played to float
+    minsPerGame = np.divide(minutesPlayed, gamesPlayed, out=np.zeros_like(minutesPlayed), where=gamesPlayed != 0)   # Makes numpy array with minutes per game if players have played at least 1 game
+    squadArray = np.column_stack((initialSquadArray, minsPerGame))   # Makes new array with minutes per game column
+    fullGamesOnly = squadArray[np.isclose(squadArray[:,5].astype(float), 90)]   # Finds players with only full games played
+    goals = initialSquadArray[:,3].astype(float)   # Makes numpy array with goals as float
+    assists = initialSquadArray[:,4].astype(float)   # Makes numpy array with assists as float
+    topGoals = np.max(goals)   # Finds max goals scored
+    topAssists = np.max(assists)   # Finds max assists
+    topScorer = squadArray[goals == topGoals]   # Finds player(s) with most goals scored
+    topAssister = squadArray[assists == topAssists]   # Finds player(s) with most assists
+    anyTimePlayed = squadArray[squadArray[:,2].astype(float) > 0]   # Makes numpy array of players with at least 1 minute played
+    goalsPerMin = anyTimePlayed[:,3].astype(float) / anyTimePlayed[:,2].astype(float)   # Makes numpy array for goals per minute
+    maxRatio = np.max(goalsPerMin)   # Finds max goals per minute ratio
+    anyTimePlayedWithRatio = np.column_stack((anyTimePlayed, goalsPerMin))   # Adds ratio to numpy array
+    bestRatio = anyTimePlayedWithRatio[np.isclose(anyTimePlayedWithRatio[:,6].astype(float), maxRatio)]   # Finds player(s) with best minutes to goals ratio
+    print("Players with 90 minutes played per game:", fullGamesOnly[:,0])
+    print(f"{topScorer[:,0]} - {topGoals} goals")
+    print(f"{topAssister[:,0]} - {topAssists} assists")
+    print(f"{bestRatio[:,0]} - {1/maxRatio} minutes per goal (on average)")
+
 def main():
-    scrape()   # Scrapes
+    scrape()
     driver.quit()   # Closes web driver
     print("\nDone scraping")
     write()
-    print("\nDone writing")
+    print("\nDone writing\n")
+    analyze()
 
 if __name__ == "__main__":
     main()
