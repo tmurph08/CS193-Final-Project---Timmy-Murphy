@@ -152,8 +152,11 @@ def main():
     scrape()
     driver.quit()   # Closes web driver
     print("\nDone scraping")
-    write()
-    print("\nDone writing\n")
+    try:
+        write()
+        print("\nDone writing\n")
+    except:
+        pass   # Skips writing to a file when certain characters cause problems when written to a file
     analyze()
     print()
 
