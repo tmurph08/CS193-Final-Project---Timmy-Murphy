@@ -107,7 +107,7 @@ def scrape():   # Scrape websites for West Ham players and save data
         scrape = requests.get(link)   # Updates website needing to be scraped
 
 def write():   # Write data to a file
-    data = open("West Ham Data.txt", "w", encoding="utf-8")   # Open "West Ham Data.txt" in write mode (creates file if needed)
+    data = open("WestHamData.txt", "w", encoding="utf-8")   # Open "West Ham Data.txt" in write mode (creates file if needed)
     textToWrite = "Name\tPosition\tNumber\tNationality\tGames Played\tGoals\tAssists\n"   # Data to be written to the file
     data.write(textToWrite)   # Writes header on file
     for player in squad:
