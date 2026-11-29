@@ -111,7 +111,7 @@ def write():   # Write data to a file
     textToWrite = "Name\tPosition\tNumber\tNationality\tGames Played\tGoals\tAssists\n"   # Data to be written to the file
     data.write(textToWrite)   # Writes header on file
     for player in squad:
-        textToWrite = player.name + "\t" + player.pos + "\t" + str(player.num) + "\t" + player.nation + "\t" + str(player.gp) + "\t" + str(player.goals) + "\t" + str(player.assists) + "\n"   # Gathers data to be written about a player
+        textToWrite = (player.name + "\t" + player.pos + "\t" + str(player.num) + "\t" + player.nation + "\t" + str(player.gp) + "\t" + str(player.goals) + "\t" + str(player.assists) + "\n").replace("\u200b", "")   # Gathers data to be written about a player
         data.write(textToWrite)   # Writes data
     data.close()   # Closes writer
 
@@ -148,12 +148,14 @@ def analyze():   # Basic statistical analysis
     print(f"{bestRatio[:,0]} - {1/maxRatio} minutes per goal (on average)")
 
 def main():
+    print()
     scrape()
     driver.quit()   # Closes web driver
     print("\nDone scraping")
     write()
     print("\nDone writing\n")
     analyze()
+    print()
 
 if __name__ == "__main__":
     main()
